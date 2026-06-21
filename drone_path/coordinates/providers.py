@@ -1,0 +1,47 @@
+from abc import ABC, abstractmethod
+from pathlib import Path
+
+from drone_path.coordinates.models import (
+    CoordinateSource,
+    StartCoordinates,
+)
+
+
+class CoordinateProvider(ABC):
+    @property
+    @abstractmethod
+    def source(self) -> CoordinateSource:
+        raise NotImplementedError
+
+
+class StartCoordinateProvider(ABC):
+    @abstractmethod
+    def get_start_coordinates(self, video_path: Path) -> StartCoordinates:
+        """
+        Return this provider's start-coordinate lookup result.
+        coordinates=None means this provider did not find start coordinates.
+        """
+        raise NotImplementedError
+
+
+class MetadataStartCoordinateProvider(CoordinateProvider, StartCoordinateProvider):
+    @property
+    def source(self) -> CoordinateSource:
+        return CoordinateSource.METADATA
+
+    def get_start_coordinates(self, video_path: Path) -> StartCoordinates:
+        # TODO: Implement extraction via exiftool. ?
+
+        return StartCoordinates(source=self.source)
+
+
+class SubtitleStartCoordinateProvider(CoordinateProvider, StartCoordinateProvider):
+    @property
+    def source(self) -> CoordinateSource:
+        return CoordinateSource.SUBTITLES
+
+    def get_start_coordinates(self, video_path: Path) -> StartCoordinates:
+        # TODO: Implement subtitle extraction.
+        # Coordinates can be read from embedded subtitles
+
+        return StartCoordinates(source=self.source)
