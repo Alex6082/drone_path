@@ -1,6 +1,10 @@
 from drone_path.coordinates import (
-    create_default_start_coordinate_providers, StartCoordinateDiscoveryService,
-    ReferencePoint, CoordinateSource, Coordinates
+    create_default_coordinate_providers,
+    ReferencePointResolver,
+    ReferencePoint,
+    CoordinateSource,
+    Coordinates,
+    TimedCoordinates,
 )
 from drone_path.helpers.timestamp import parse_timestamp
 from drone_path.video_file import validate_video_file
@@ -31,7 +35,7 @@ def run_cli() -> None:
 
 def handle_video_selection() -> None:
     """
-    Handle the video file selection and start coordinate retrieval process
+    Handle the video file selection and reference point retrieval process
     """
     file_path = input("Enter video file path: ").strip()
 
@@ -41,17 +45,13 @@ def handle_video_selection() -> None:
         print(f"Invalid video file: {error}")
         return
 
-    start_coordinate_providers = create_default_start_coordinate_providers()
+    coordinate_providers = create_default_coordinate_providers()
 
-    available_coordinates: list[ReferencePoint] = StartCoordinateDiscoveryService(
-        start_coordinate_providers
-    ).discover(video_path)
+    resolved_reference_points = ReferencePointResolver(
+        coordinate_providers
+    ).resolve(video_path)
 
-    selected_coordinates = choose_initial_coordinates(available_coordinates)
-
-    if selected_coordinates.coordinates is None:
-        print("No initial coordinates. Please try again. ")
-        return
+    selected_coordinates = choose_reference_point(resolved_reference_points)
 
     print()
     print("Selected reference point:")
@@ -61,24 +61,27 @@ def handle_video_selection() -> None:
     print(f"Source: {selected_coordinates.source.value}")
 
 
-def choose_initial_coordinates(
-        available_coordinates: list[ReferencePoint],
+def choose_reference_point(
+        resolved_reference_points: list[ReferencePoint],
 ) -> ReferencePoint:
     """
-    Prompt the user to choose initial coordinates from available sources or enter them manually
+    Prompt the user to choose a resolved reference point or enter one manually.
     """
     print()
-    print("Select initial coordinates source:")
+    print("Select reference point source:")
 
-    menu_items: list[ReferencePoint] = []
+    menu_items: list[ReferencePoint | CoordinateSource] = []
 
-    for i, result in enumerate(available_coordinates, start=1):
-        if result.coordinates:
-            menu_items.append(result)
-            label = f"{result.source.value} ({result.coordinates.latitude}, {result.coordinates.longitude})"
-            print(f"{i}. {label}")
+    for resolved_reference_point in resolved_reference_points:
+        menu_items.append(resolved_reference_point)
+        label = (
+            f"{resolved_reference_point.source.value} "
+            f"({resolved_reference_point.coordinates.latitude}, "
+            f"{resolved_reference_point.coordinates.longitude})"
+        )
+        print(f"{len(menu_items)}. {label}")
 
-    menu_items.append(ReferencePoint(source=CoordinateSource.MANUAL))
+    menu_items.append(CoordinateSource.MANUAL)
     print(f"{len(menu_items)}. Manual input")
 
     while True:
@@ -96,13 +99,28 @@ def choose_initial_coordinates(
 
         selected = menu_items[index]
 
-        if selected.source == CoordinateSource.MANUAL:
-            return read_manual_coordinates()
+        if selected == CoordinateSource.MANUAL:
+            return read_manual_reference_point()
 
-        return selected
+        if isinstance(selected, ReferencePoint):
+            return selected
+
+        raise ValueError(f"Unsupported reference point menu item: {selected}")
 
 
-def read_manual_coordinates() -> ReferencePoint:
+def read_manual_reference_point() -> ReferencePoint:
+    coordinates = read_coordinates()
+    video_time_seconds = read_video_time()
+
+    return ReferencePoint(
+        point=TimedCoordinates(
+            coordinates=coordinates,
+            video_time_seconds=video_time_seconds,
+        ),
+        source = CoordinateSource.MANUAL,
+    )
+
+def read_coordinates() -> Coordinates:
     while True:
         print("Enter coordinates in Decimal Degrees format (e.g., 48.2658, 25.9185):")
         raw_latitude = input("Enter latitude: ").strip()
@@ -115,13 +133,6 @@ def read_manual_coordinates() -> ReferencePoint:
             print("Coordinates must be valid numbers. try again")
             continue
 
-        raw_timestamp = input("Enter video time [HH:MM:SS, MM:SS, or seconds]: ").strip()
-        try:
-            video_time_seconds = parse_timestamp(raw_timestamp)
-        except ValueError:
-            print(f"Invalid time format for {raw_timestamp}. Please try again.")
-            continue
-
         if not -90 <= latitude <= 90:
             print("Latitude must be between -90 and 90.")
             continue
@@ -130,11 +141,16 @@ def read_manual_coordinates() -> ReferencePoint:
             print("Longitude must be between -180 and 180.")
             continue
 
-        return ReferencePoint(
-            source=CoordinateSource.MANUAL,
-            coordinates=Coordinates(
-                latitude=latitude,
-                longitude=longitude,
-            ),
-            video_time_seconds=video_time_seconds
+        return Coordinates(
+            latitude=latitude,
+            longitude=longitude,
         )
+
+def read_video_time() -> float:
+    while True:
+        raw_video_time = input("Enter video time [HH:MM:SS, MM:SS, or seconds] or press Enter for 0: ").strip()
+        try:
+            return parse_timestamp(raw_video_time) if raw_video_time else 0.0
+        except ValueError:
+            print(f"Invalid time format for {raw_video_time}. Please try again.")
+            continue

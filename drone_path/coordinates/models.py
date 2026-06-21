@@ -15,15 +15,26 @@ class Coordinates:
 
 
 @dataclass(frozen=True)
+class TimedCoordinates:
+    """
+    Known coordinates for a specific timestamp in the video.
+    """
+    coordinates: Coordinates
+    video_time_seconds: float = 0
+
+
+@dataclass(frozen=True)
 class ReferencePoint:
     """
-    The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
+    Coordinates selected as the route correction anchor, with their source.
     """
+    point: TimedCoordinates
     source: CoordinateSource
-    # seconds from video start
-    # Mark the time of video to which coordinates is related
-    video_time_seconds: float= 0
-    coordinates: Coordinates | None = None
-    # TODO: Add status / detailed message ?
-    # status:
-    # message: Optional[str] = None
+
+    @property
+    def coordinates(self) -> Coordinates:
+        return self.point.coordinates
+
+    @property
+    def video_time_seconds(self) -> float:
+        return self.point.video_time_seconds

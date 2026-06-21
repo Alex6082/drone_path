@@ -24,12 +24,12 @@ uv run main.py
 ```
 
 ## How it works:
-### Get ReferencePoint:
+### Resolve ReferencePoint:
 From the video:
  - From metadata:
-   - If the video has GPS metadata, the application will use it to get the reference point. exiftool is used
+   - If the video has GPS metadata, the application will use it to resolve a reference point at video time `0`. exiftool is used
 
-The GPS data from subtitles is not used for prediction - it is used only for validation or to get start point.
+The GPS data from subtitles is not used for prediction - it is used only for validation or to resolve a reference point.
 
 The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
 This allows the trajectory to be corrected relative to a known object or frame, not necessarily relative to the first frame.

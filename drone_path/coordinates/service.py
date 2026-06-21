@@ -2,21 +2,29 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from drone_path.coordinates.models import ReferencePoint
-from drone_path.coordinates.providers import StartCoordinateProvider
+from drone_path.coordinates.providers import CoordinateProvider
 
 
-class StartCoordinateDiscoveryService:
+class ReferencePointResolver:
     """
-    Try to extract start coordinates from video using specified providers
+    Resolve reference points from a video file, using a sequence of coordinate providers.
     """
 
-    def __init__(self, providers: Sequence[StartCoordinateProvider]) -> None:
+    def __init__(self, providers: Sequence[CoordinateProvider]) -> None:
         self._providers = providers
 
-    def discover(self, video_path: Path) -> list[ReferencePoint]:
-        result = list()
+    def resolve(
+            self,
+            video_path: Path,
+            video_time_seconds: float = 0,
+    ) -> list[ReferencePoint]:
+        reference_points = []
+
         for provider in self._providers:
-            start_coordinates = provider.get_start_coordinates(video_path)
-            if start_coordinates.coordinates is not None:
-                result.append(start_coordinates)
-        return result
+            coordinates = provider.get_coordinates_at(video_path, video_time_seconds)
+            if coordinates is not None:
+                reference_points.append(
+                    ReferencePoint(point=coordinates, source=provider.source)
+                )
+
+        return reference_points

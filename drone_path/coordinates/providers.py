@@ -4,7 +4,8 @@ import exiftool
 
 from drone_path.coordinates.models import (
     CoordinateSource,
-    ReferencePoint, Coordinates,
+    Coordinates,
+    TimedCoordinates,
 )
 
 
@@ -14,23 +15,31 @@ class CoordinateProvider(ABC):
     def source(self) -> CoordinateSource:
         raise NotImplementedError
 
-
-class StartCoordinateProvider(ABC):
     @abstractmethod
-    def get_start_coordinates(self, video_path: Path) -> ReferencePoint:
+    def get_coordinates_at(
+            self,
+            video_path: Path,
+            video_time_seconds: float,
+    ) -> TimedCoordinates | None:
         """
-        Return this provider's start-coordinate lookup result.
-        coordinates=None means this provider did not find start coordinates.
+        Return known coordinates for a specific video timestamp, if this provider can resolve them.
         """
         raise NotImplementedError
 
 
-class MetadataStartCoordinateProvider(CoordinateProvider, StartCoordinateProvider):
+class MetadataCoordinateProvider(CoordinateProvider):
     @property
     def source(self) -> CoordinateSource:
         return CoordinateSource.METADATA
 
-    def get_start_coordinates(self, video_path: Path) -> ReferencePoint:
+    def get_coordinates_at(
+            self,
+            video_path: Path,
+            video_time_seconds: float,
+    ) -> TimedCoordinates | None:
+        if video_time_seconds != 0:
+            return None
+
         # Later this can be split into MetadataExtractor / GPSExtractor
         # if more metadata sources/formats need to be supported.
         coordinates = None
@@ -40,10 +49,12 @@ class MetadataStartCoordinateProvider(CoordinateProvider, StartCoordinateProvide
             if metadata:
                 coordinates = self._parse_coordinates(metadata[0])
 
-        return ReferencePoint(
-            source=self.source,
+        if coordinates is None:
+            return None
+
+        return TimedCoordinates(
             coordinates=coordinates,
-            video_time_seconds=0
+            video_time_seconds=0,
         )
 
     def _parse_coordinates(self, metadata: dict) -> Coordinates | None:
@@ -98,13 +109,18 @@ class MetadataStartCoordinateProvider(CoordinateProvider, StartCoordinateProvide
 
         return Coordinates(latitude=lat, longitude=lon)
 
-class SubtitleStartCoordinateProvider(CoordinateProvider, StartCoordinateProvider):
+
+class SubtitleCoordinateProvider(CoordinateProvider):
     @property
     def source(self) -> CoordinateSource:
         return CoordinateSource.SUBTITLES
 
-    def get_start_coordinates(self, video_path: Path) -> ReferencePoint:
+    def get_coordinates_at(
+            self,
+            video_path: Path,
+            video_time_seconds: float,
+    ) -> TimedCoordinates | None:
         # TODO: Implement subtitle extraction.
-        # Coordinates can be read from embedded subtitles
+        # Coordinates can be read from embedded subtitles for any known timestamp.
 
-        return ReferencePoint(source=self.source, video_time_seconds=0)
+        return None

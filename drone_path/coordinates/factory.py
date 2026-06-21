@@ -1,12 +1,12 @@
 from drone_path.coordinates.providers import (
-    StartCoordinateProvider,
-    MetadataStartCoordinateProvider,
-    SubtitleStartCoordinateProvider,
+    CoordinateProvider,
+    MetadataCoordinateProvider,
+    SubtitleCoordinateProvider,
 )
 
 
-def create_default_start_coordinate_providers() -> list[StartCoordinateProvider]:
+def create_default_coordinate_providers() -> list[CoordinateProvider]:
     return [
-        MetadataStartCoordinateProvider(),
-        SubtitleStartCoordinateProvider(),
+        MetadataCoordinateProvider(),
+        SubtitleCoordinateProvider(),
     ]

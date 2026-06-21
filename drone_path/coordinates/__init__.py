@@ -1,12 +1,13 @@
-from drone_path.coordinates.factory import create_default_start_coordinate_providers
+from drone_path.coordinates.factory import create_default_coordinate_providers
 from drone_path.coordinates.models import (
     CoordinateSource,
     Coordinates,
     ReferencePoint,
+    TimedCoordinates,
 )
 from drone_path.coordinates.providers import (
-    MetadataStartCoordinateProvider,
-    StartCoordinateProvider,
-    SubtitleStartCoordinateProvider,
+    CoordinateProvider,
+    MetadataCoordinateProvider,
+    SubtitleCoordinateProvider,
 )
-from drone_path.coordinates.service import StartCoordinateDiscoveryService
+from drone_path.coordinates.service import ReferencePointResolver
