@@ -15,8 +15,14 @@ class Coordinates:
 
 
 @dataclass(frozen=True)
-class StartCoordinates:
+class ReferencePoint:
+    """
+    The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
+    """
     source: CoordinateSource
+    # seconds from video start
+    # Mark the time of video to which coordinates is related
+    video_time_seconds: float= 0
     coordinates: Coordinates | None = None
     # TODO: Add status / detailed message ?
     # status:

@@ -2,7 +2,7 @@ from drone_path.coordinates.factory import create_default_start_coordinate_provi
 from drone_path.coordinates.models import (
     CoordinateSource,
     Coordinates,
-    StartCoordinates,
+    ReferencePoint,
 )
 from drone_path.coordinates.providers import (
     MetadataStartCoordinateProvider,
