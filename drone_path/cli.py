@@ -19,11 +19,14 @@ def run_cli() -> None:
 
         if choice == "1":
             handle_video_selection()
+            break
         elif choice == "2":
-            print("Goodbye.")
-            return
+            break
         else:
             print("Invalid option. Please try again.")
+            continue
+
+    print("bye bye")
 
 
 def handle_video_selection() -> None:

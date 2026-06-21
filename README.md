@@ -1,7 +1,12 @@
 ## How to configure the application:
-1. Install `uv` if it is not installed yet:
+1. Install dependencies:
+- `uv` if it is not installed yet
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
+ ```
+- `libimage-exiftool-perl` if it is not installed yet
+```bash
+sudo apt install libimage-exiftool-perl
  ```
 2. Install Python and project dependencies:
 ```bash
@@ -17,6 +22,12 @@ uv run main.py
 ```bash
 uv run main.py
 ```
+
+## How it works:
+### Get ReferencePoint:
+From the video:
+ - From metadata:
+   - If the video has GPS metadata, the application will use it to get the reference point. exiftool is used
 
 The GPS data from subtitles is not used for prediction - it is used only for validation or to get start point.
 

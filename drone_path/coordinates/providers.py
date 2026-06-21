@@ -1,9 +1,10 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
+import exiftool
 
 from drone_path.coordinates.models import (
     CoordinateSource,
-    ReferencePoint,
+    ReferencePoint, Coordinates,
 )
 
 
@@ -30,10 +31,72 @@ class MetadataStartCoordinateProvider(CoordinateProvider, StartCoordinateProvide
         return CoordinateSource.METADATA
 
     def get_start_coordinates(self, video_path: Path) -> ReferencePoint:
-        # TODO: Implement extraction via exiftool. ?
+        # Later this can be split into MetadataExtractor / GPSExtractor
+        # if more metadata sources/formats need to be supported.
+        coordinates = None
 
-        return ReferencePoint(source=self.source, video_time_seconds=0)
+        with exiftool.ExifToolHelper() as et:
+            metadata = et.get_metadata(str(video_path))
+            if metadata:
+                coordinates = self._parse_coordinates(metadata[0])
 
+        return ReferencePoint(
+            source=self.source,
+            coordinates=coordinates,
+            video_time_seconds=0
+        )
+
+    def _parse_coordinates(self, metadata: dict) -> Coordinates | None:
+        """
+        try to get coordinates from metadata.
+        """
+        # known exiftool format
+        coordinates = self._build_coordinates(
+            metadata.get("Composite:GPSLatitude"),
+            metadata.get("Composite:GPSLongitude"),
+        )
+        if coordinates is not None:
+            return coordinates
+
+        for key, value in metadata.items():
+            # try to find coordinates in other metadata fields
+            if not self._looks_like_coordinate_pair_key(key):
+                continue
+
+            coordinates = self._parse_coordinate_pair(value)
+            if coordinates is not None:
+                return coordinates
+
+        return None
+
+    def _looks_like_coordinate_pair_key(self, key) -> bool:
+        return "GPSPosition" in str(key) or "GPSCoord" in str(key)
+
+    def _parse_coordinate_pair(self, value) -> Coordinates | None:
+        if isinstance(value, str):
+            parts = value.replace(",", " ").split()
+        elif isinstance(value, (list, tuple)):
+            parts = value
+        else:
+            return None
+
+        if len(parts) < 2:
+            return None
+
+        return self._build_coordinates(parts[0], parts[1])
+
+    def _build_coordinates(self, latitude, longitude) -> Coordinates | None:
+        # Check if latitude and longitude are valid floats and within valid ranges
+        try:
+            lat = float(latitude)
+            lon = float(longitude)
+        except (TypeError, ValueError):
+            return None
+
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return None
+
+        return Coordinates(latitude=lat, longitude=lon)
 
 class SubtitleStartCoordinateProvider(CoordinateProvider, StartCoordinateProvider):
     @property
