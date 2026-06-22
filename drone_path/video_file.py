@@ -3,7 +3,7 @@ from pathlib import Path
 ALLOWED_VIDEO_EXTENSIONS = {".mp4"}
 
 
-def validate_video_file(file_path: str) -> Path:
+def validate_video_file(file_path: str | Path) -> Path:
     """
     Validate the file path for a video file to ensure it meets specific criteria.
     Can be extended to support more video formats in the future.

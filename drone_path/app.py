@@ -1,0 +1,41 @@
+import logging
+from pathlib import Path
+
+from drone_path.config import AppConfig
+from drone_path.coordinates import (
+    create_default_coordinate_providers,
+    ReferencePoint,
+    ReferencePointResolver,
+)
+from drone_path.video_file import validate_video_file
+
+logger = logging.getLogger(__name__)
+
+
+def run(config: AppConfig) -> None:
+    """
+    Execute the drone path prediction application workflow.
+    """
+    video_path = validate_video_file(config.video_path)
+    reference_point = config.reference_point or _resolve_reference_point(video_path)
+
+    logger.info("Selected reference point")
+    logger.info("Video time (seconds): %s", reference_point.video_time_seconds)
+    logger.info("Latitude: %s", reference_point.coordinates.latitude)
+    logger.info("Longitude: %s", reference_point.coordinates.longitude)
+    logger.info("Source: %s", reference_point.source.value)
+
+
+def _resolve_reference_point(video_path: Path) -> ReferencePoint:
+    coordinate_providers = create_default_coordinate_providers()
+    resolved_reference_points = ReferencePointResolver(coordinate_providers).resolve(
+        video_path
+    )
+
+    if not resolved_reference_points:
+        raise ValueError(
+            "Could not resolve a reference point from the video. "
+            "Provide --ref-lat and --ref-lon manually."
+        )
+
+    return resolved_reference_points[0]

@@ -1,156 +1,122 @@
-from drone_path.coordinates import (
-    create_default_coordinate_providers,
-    ReferencePointResolver,
-    ReferencePoint,
-    CoordinateSource,
-    Coordinates,
-    TimedCoordinates,
-)
+import argparse
+import logging
+from pathlib import Path
+
+from drone_path.app import run
+from drone_path.config import AppConfig
+from drone_path.coordinates import CoordinateSource, Coordinates, ReferencePoint
+from drone_path.coordinates import TimedCoordinates
 from drone_path.helpers.timestamp import parse_timestamp
-from drone_path.video_file import validate_video_file
+
+logger = logging.getLogger(__name__)
 
 
 def run_cli() -> None:
     """
-    Entry point for the command-line interface (CLI) of the application
+    Entry point for the command-line interface (CLI) of the application.
     """
-    while True:
-        print()
-        print("1. Select video file")
-        print("2. Exit")
-
-        choice = input("Choose an option: ").strip()
-
-        if choice == "1":
-            handle_video_selection()
-            break
-        elif choice == "2":
-            break
-        else:
-            print("Invalid option. Please try again.")
-            continue
-
-    print("bye bye")
-
-
-def handle_video_selection() -> None:
-    """
-    Handle the video file selection and reference point retrieval process
-    """
-    file_path = input("Enter video file path: ").strip()
+    parser = _create_parser()
+    args = parser.parse_args()
 
     try:
-        video_path = validate_video_file(file_path)
+        config = _build_config(args)
+    except ValueError as error:
+        parser.error(str(error))
+
+    _setup_logging(config.log_level)
+
+    try:
+        run(config)
     except (FileNotFoundError, ValueError) as error:
-        print(f"Invalid video file: {error}")
-        return
-
-    coordinate_providers = create_default_coordinate_providers()
-
-    resolved_reference_points = ReferencePointResolver(
-        coordinate_providers
-    ).resolve(video_path)
-
-    selected_coordinates = choose_reference_point(resolved_reference_points)
-
-    print()
-    print("Selected reference point:")
-    print(f"Video time (seconds): {selected_coordinates.video_time_seconds}")
-    print(f"Latitude: {selected_coordinates.coordinates.latitude}")
-    print(f"Longitude: {selected_coordinates.coordinates.longitude}")
-    print(f"Source: {selected_coordinates.source.value}")
+        logger.error("%s", error)
+        raise SystemExit(1) from error
 
 
-def choose_reference_point(
-        resolved_reference_points: list[ReferencePoint],
-) -> ReferencePoint:
-    """
-    Prompt the user to choose a resolved reference point or enter one manually.
-    """
-    print()
-    print("Select reference point source:")
+def _create_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Predict a drone flight path from a video file."
+    )
+    parser.add_argument(
+        "--video",
+        required=True,
+        type=Path,
+        help="Path to the source video file.",
+    )
+    parser.add_argument(
+        "--ref-lat",
+        type=float,
+        help="Manual reference point latitude in decimal degrees.",
+    )
+    parser.add_argument(
+        "--ref-lon",
+        type=float,
+        help="Manual reference point longitude in decimal degrees.",
+    )
+    parser.add_argument(
+        "--ref-time",
+        help="Manual reference point video time: HH:MM:SS, MM:SS, or seconds.",
+    )
+    parser.add_argument(
+        "--log-level",
+        default="INFO",
+        choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
+        help="Logging verbosity.",
+    )
 
-    menu_items: list[ReferencePoint | CoordinateSource] = []
-
-    for resolved_reference_point in resolved_reference_points:
-        menu_items.append(resolved_reference_point)
-        label = (
-            f"{resolved_reference_point.source.value} "
-            f"({resolved_reference_point.coordinates.latitude}, "
-            f"{resolved_reference_point.coordinates.longitude})"
-        )
-        print(f"{len(menu_items)}. {label}")
-
-    menu_items.append(CoordinateSource.MANUAL)
-    print(f"{len(menu_items)}. Manual input")
-
-    while True:
-        choice = input("Choose an option: ").strip()
-
-        if not choice.isdigit():
-            print("Invalid option. Please enter a number.")
-            continue
-
-        index = int(choice) - 1
-
-        if index < 0 or index >= len(menu_items):
-            print("Invalid option. Please try again.")
-            continue
-
-        selected = menu_items[index]
-
-        if selected == CoordinateSource.MANUAL:
-            return read_manual_reference_point()
-
-        if isinstance(selected, ReferencePoint):
-            return selected
-
-        raise ValueError(f"Unsupported reference point menu item: {selected}")
+    return parser
 
 
-def read_manual_reference_point() -> ReferencePoint:
-    coordinates = read_coordinates()
-    video_time_seconds = read_video_time()
+def _build_config(args: argparse.Namespace) -> AppConfig:
+    return AppConfig(
+        video_path=args.video,
+        reference_point=_build_manual_reference_point(args),
+        log_level=args.log_level,
+    )
+
+
+def _build_manual_reference_point(args: argparse.Namespace) -> ReferencePoint | None:
+    has_latitude = args.ref_lat is not None
+    has_longitude = args.ref_lon is not None
+
+    if has_latitude != has_longitude:
+        raise ValueError("--ref-lat and --ref-lon must be provided together.")
+
+    if not has_latitude:
+        if args.ref_time is not None:
+            raise ValueError("--ref-time requires --ref-lat and --ref-lon.")
+        return None
+
+    latitude = args.ref_lat
+    longitude = args.ref_lon
+
+    if not -90 <= latitude <= 90:
+        raise ValueError("--ref-lat must be between -90 and 90.")
+
+    if not -180 <= longitude <= 180:
+        raise ValueError("--ref-lon must be between -180 and 180.")
+
+    try:
+        video_time_seconds = parse_timestamp(args.ref_time or "0")
+    except ValueError as error:
+        raise ValueError(
+            "--ref-time must use HH:MM:SS, MM:SS, or seconds format."
+        ) from error
 
     return ReferencePoint(
         point=TimedCoordinates(
-            coordinates=coordinates,
+            coordinates=Coordinates(
+                latitude=latitude,
+                longitude=longitude,
+            ),
             video_time_seconds=video_time_seconds,
         ),
-        source = CoordinateSource.MANUAL,
+        source=CoordinateSource.MANUAL,
     )
 
-def read_coordinates() -> Coordinates:
-    while True:
-        print("Enter coordinates in Decimal Degrees format (e.g., 48.2658, 25.9185):")
-        raw_latitude = input("Enter latitude: ").strip()
-        raw_longitude = input("Enter longitude: ").strip()
 
-        try:
-            latitude = float(raw_latitude)
-            longitude = float(raw_longitude)
-        except ValueError:
-            print("Coordinates must be valid numbers. try again")
-            continue
-
-        if not -90 <= latitude <= 90:
-            print("Latitude must be between -90 and 90.")
-            continue
-
-        if not -180 <= longitude <= 180:
-            print("Longitude must be between -180 and 180.")
-            continue
-
-        return Coordinates(
-            latitude=latitude,
-            longitude=longitude,
-        )
-
-def read_video_time() -> float:
-    while True:
-        raw_video_time = input("Enter video time [HH:MM:SS, MM:SS, or seconds] or press Enter for 0: ").strip()
-        try:
-            return parse_timestamp(raw_video_time) if raw_video_time else 0.0
-        except ValueError:
-            print(f"Invalid time format for {raw_video_time}. Please try again.")
-            continue
+def _setup_logging(level: str) -> None:
+    logging.basicConfig(
+        level=getattr(logging, level),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )

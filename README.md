@@ -12,16 +12,18 @@ sudo apt install libimage-exiftool-perl
 ```bash
 uv sync
 ```
-3. Run the application:
-```bash
-uv run main.py
-```
 
 ## How to use the application:
-1. Run the application:
+Run the application through `uv`:
 ```bash
-uv run main.py
+  uv run main.py --video data/video1.MP4  
 ```
+### Parameters:
+- `--video` - required. Path to the source video file.
+- `--ref-lat` - optional. Manual reference point latitude in decimal degrees.
+- `--ref-lon` - optional. Manual reference point longitude in decimal degrees.
+- `--ref-time` - optional. Video time for the manual reference point. Accepts HH:MM:SS, MM:SS, or seconds. Defaults to 0 when --ref-lat and --ref-lon are provided.
+- `--log-level` - optional. Logging verbosity
 
 ## How it works:
 ### Resolve ReferencePoint:
