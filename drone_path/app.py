@@ -7,6 +7,7 @@ from drone_path.coordinates import (
     ReferencePoint,
     ReferencePointResolver,
 )
+from drone_path.frame_preprocessor import FramePreprocessor
 from drone_path.video import VideoReader
 from drone_path.video_file import validate_video_file
 
@@ -31,6 +32,12 @@ def run(config: AppConfig) -> None:
         logger.info(" - Latitude: %s", reference_point.coordinates.latitude)
         logger.info(" - Longitude: %s", reference_point.coordinates.longitude)
         logger.info(" - Source: %s", reference_point.source.value)
+
+        preprocessor = FramePreprocessor()
+
+        for frame in video_reader.iter_frames():
+            # preprocess frame for Optical Flow
+            processed_frame = preprocessor.process(frame)
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
