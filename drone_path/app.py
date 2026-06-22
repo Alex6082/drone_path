@@ -7,6 +7,7 @@ from drone_path.coordinates import (
     ReferencePoint,
     ReferencePointResolver,
 )
+from drone_path.video import VideoReader
 from drone_path.video_file import validate_video_file
 
 logger = logging.getLogger(__name__)
@@ -19,11 +20,17 @@ def run(config: AppConfig) -> None:
     video_path = validate_video_file(config.video_path)
     reference_point = config.reference_point or _resolve_reference_point(video_path)
 
-    logger.info("Selected reference point")
-    logger.info("Video time (seconds): %s", reference_point.video_time_seconds)
-    logger.info("Latitude: %s", reference_point.coordinates.latitude)
-    logger.info("Longitude: %s", reference_point.coordinates.longitude)
-    logger.info("Source: %s", reference_point.source.value)
+    with VideoReader(config.video_path) as video_reader:
+        if reference_point.video_time_seconds > video_reader.duration_seconds:
+            raise ValueError(
+                f"Reference point video time ({reference_point.video_time_seconds}) is after the video duration ({video_reader.duration_seconds})."
+            )
+
+        logger.info("Selected reference point")
+        logger.info(" - Video time (seconds): %s", reference_point.video_time_seconds)
+        logger.info(" - Latitude: %s", reference_point.coordinates.latitude)
+        logger.info(" - Longitude: %s", reference_point.coordinates.longitude)
+        logger.info(" - Source: %s", reference_point.source.value)
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
