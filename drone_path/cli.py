@@ -57,6 +57,18 @@ def _create_parser() -> argparse.ArgumentParser:
         help="Manual reference point video time: HH:MM:SS, MM:SS, or seconds.",
     )
     parser.add_argument(
+        "--frame-step",
+        type=int,
+        default=2,
+        help="Read every Nth video frame.",
+    )
+    parser.add_argument(
+        "--resize-width",
+        type=int,
+        default=640,
+        help="Resize frames to this width before preprocessing.",
+    )
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
@@ -70,6 +82,8 @@ def _build_config(args: argparse.Namespace) -> AppConfig:
     return AppConfig(
         video_path=args.video,
         reference_point=_build_manual_reference_point(args),
+        frame_step=args.frame_step,
+        resize_width=args.resize_width,
         log_level=args.log_level,
     )
 

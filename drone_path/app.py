@@ -21,7 +21,7 @@ def run(config: AppConfig) -> None:
     video_path = validate_video_file(config.video_path)
     reference_point = config.reference_point or _resolve_reference_point(video_path)
 
-    with VideoReader(config.video_path) as video_reader:
+    with VideoReader(config.video_path, frame_step=config.frame_step) as video_reader:
         if reference_point.video_time_seconds > video_reader.duration_seconds:
             raise ValueError(
                 f"Reference point video time ({reference_point.video_time_seconds}) is after the video duration ({video_reader.duration_seconds})."
@@ -33,7 +33,7 @@ def run(config: AppConfig) -> None:
         logger.info(" - Longitude: %s", reference_point.coordinates.longitude)
         logger.info(" - Source: %s", reference_point.source.value)
 
-        preprocessor = FramePreprocessor()
+        preprocessor = FramePreprocessor(resize_width=config.resize_width)
 
         for frame in video_reader.iter_frames():
             # preprocess frame for Optical Flow

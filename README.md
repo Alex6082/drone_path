@@ -23,6 +23,8 @@ Run the application through `uv`:
 - `--ref-lat` - optional. Manual reference point latitude in decimal degrees.
 - `--ref-lon` - optional. Manual reference point longitude in decimal degrees.
 - `--ref-time` - optional. Video time for the manual reference point. Accepts HH:MM:SS, MM:SS, or seconds. Defaults to 0 when --ref-lat and --ref-lon are provided.
+- `--frame-step` - optional. Read every Nth video frame. Defaults to 2.
+- `--resize-width` - optional. Resize frames to this width before Optical Flow. Defaults to 640.
 - `--log-level` - optional. Logging verbosity
 
 ## How it works:
@@ -36,7 +38,7 @@ The GPS data from subtitles is not used for prediction - it is used only for val
 The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
 This allows the trajectory to be corrected relative to a known object or frame, not necessarily relative to the first frame.
 
-By default, frames are resized to 640px width before Optical Flow to improve performance.
+By default, the application reads every 2nd frame and resizes frames to 640px width before Optical Flow to improve performance.
 
 ## Technology Choices
 

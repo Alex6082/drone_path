@@ -8,4 +8,6 @@ from drone_path.coordinates import ReferencePoint
 class AppConfig:
     video_path: Path
     reference_point: ReferencePoint | None = None
+    frame_step: int = 2
+    resize_width: int = 640
     log_level: str = "INFO"
