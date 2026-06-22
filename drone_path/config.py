@@ -10,4 +10,5 @@ class AppConfig:
     reference_point: ReferencePoint | None = None
     frame_step: int = 2
     resize_width: int = 640
+    limit_to_seconds: float | None = None
     log_level: str = "INFO"

@@ -69,6 +69,11 @@ def _create_parser() -> argparse.ArgumentParser:
         help="Resize frames to this width before preprocessing.",
     )
     parser.add_argument(
+        "--limit-to-seconds",
+        type=float,
+        help="Process video frames only up to this timestamp in seconds.",
+    )
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
@@ -84,6 +89,7 @@ def _build_config(args: argparse.Namespace) -> AppConfig:
         reference_point=_build_manual_reference_point(args),
         frame_step=args.frame_step,
         resize_width=args.resize_width,
+        limit_to_seconds=args.limit_to_seconds,
         log_level=args.log_level,
     )
 

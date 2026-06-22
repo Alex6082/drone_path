@@ -24,7 +24,8 @@ class VideoReader:
     def __init__(
             self,
             path: Path,
-            frame_step: int = 2  # optimization: read every Nth frame instead of all frames
+            frame_step: int = 2,  # optimization: read every Nth frame instead of all frames
+            limit_to_seconds: float | None = None,
     ):
         self.path = path
         self.capture = cv2.VideoCapture(str(path))
@@ -38,6 +39,7 @@ class VideoReader:
         self.height = int(self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.frame_count = int(self.capture.get(cv2.CAP_PROP_FRAME_COUNT))
         self.frame_step = frame_step
+        self.limit_to_seconds = limit_to_seconds
 
     def close(self) -> None:
         if self.capture is not None:
@@ -58,7 +60,14 @@ class VideoReader:
         Generator that yields frames from the video as numpy arrays.
         """
         frame_index = 0
+        limit_frames = None
+        if self.limit_to_seconds is not None:
+            limit_frames = int(self.limit_to_seconds * self.fps)
+
         while True:
+            if limit_frames is not None and frame_index >= limit_frames:
+                break
+
             # cv reads frames in BGR format
             success, cv_frame = self.capture.read()
             if not success:

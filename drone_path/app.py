@@ -7,7 +7,7 @@ from drone_path.coordinates import (
     ReferencePoint,
     ReferencePointResolver,
 )
-from drone_path.frame_preprocessor import FramePreprocessor
+from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
 from drone_path.video import VideoReader
 from drone_path.video_file import validate_video_file
 
@@ -21,10 +21,15 @@ def run(config: AppConfig) -> None:
     video_path = validate_video_file(config.video_path)
     reference_point = config.reference_point or _resolve_reference_point(video_path)
 
-    with VideoReader(config.video_path, frame_step=config.frame_step) as video_reader:
+    with VideoReader(
+        config.video_path,
+        frame_step=config.frame_step,
+        limit_to_seconds=config.limit_to_seconds,
+    ) as video_reader:
         if reference_point.video_time_seconds > video_reader.duration_seconds:
             raise ValueError(
-                f"Reference point video time ({reference_point.video_time_seconds}) is after the video duration ({video_reader.duration_seconds})."
+                f"Reference point video time ({reference_point.video_time_seconds}) "
+                f"is after the video duration ({video_reader.duration_seconds})."
             )
 
         logger.info("Selected reference point")
@@ -35,9 +40,16 @@ def run(config: AppConfig) -> None:
 
         preprocessor = FramePreprocessor(resize_width=config.resize_width)
 
+        last_logged_seconds = -1
+
         for frame in video_reader.iter_frames():
             # preprocess frame for Optical Flow
-            processed_frame = preprocessor.process(frame)
+            processed_frame: OpticalFlowFrame = preprocessor.process(frame)
+
+            current_second = int(processed_frame.timestamp_seconds)
+            if current_second != last_logged_seconds:
+                logger.debug("Processed second: %s", current_second)
+                last_logged_seconds = current_second
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
