@@ -8,7 +8,8 @@ from drone_path.coordinates import (
     ReferencePointResolver,
 )
 from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
-from drone_path.video import VideoReader
+from drone_path.optical_flow.factory import create_optical_flow_engine
+from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
 
 logger = logging.getLogger(__name__)
@@ -39,18 +40,30 @@ def run(config: AppConfig) -> None:
         logger.info(" - Source: %s", reference_point.source.value)
 
         preprocessor = FramePreprocessor(resize_width=config.resize_width)
+        optical_flow = create_optical_flow_engine()
 
         last_logged_seconds = -1
+        duration_seconds = video_reader.duration_seconds
 
-        for frame in video_reader.iter_frames():
-            # preprocess frame for Optical Flow
-            processed_frame: OpticalFlowFrame = preprocessor.process(frame)
+        previous_frame: OpticalFlowFrame | None = None
 
-            current_second = int(processed_frame.timestamp_seconds)
+        for video_frame in video_reader.iter_frames():
+            video_frame: VideoFrame
+            # preprocess frame for Optical Flow: make gray and resize
+            frame: OpticalFlowFrame = preprocessor.process(video_frame)
+
+            current_second = int(frame.timestamp_seconds)
             if current_second != last_logged_seconds:
-                logger.debug("Processed second: %s", current_second)
+                logger.debug("Processing second: %s / %s", current_second, duration_seconds)
                 last_logged_seconds = current_second
 
+            if previous_frame is None:
+                previous_frame = frame
+                continue
+
+            optical_flow.calculate(previous_frame, frame)
+
+            previous_frame = frame
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
     coordinate_providers = create_default_coordinate_providers()

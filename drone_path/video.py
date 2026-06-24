@@ -39,7 +39,15 @@ class VideoReader:
         self.height = int(self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.frame_count = int(self.capture.get(cv2.CAP_PROP_FRAME_COUNT))
         self.frame_step = frame_step
-        self.limit_to_seconds = limit_to_seconds
+
+        duration_seconds = int(self.frame_count / self.fps) if self.fps > 0 else 0
+
+        if limit_to_seconds is not None and limit_to_seconds > duration_seconds:
+            self.limit_to_seconds = duration_seconds
+        else:
+            self.limit_to_seconds = limit_to_seconds
+
+        self.duration_seconds = self.limit_to_seconds
 
     def close(self) -> None:
         if self.capture is not None:
@@ -50,10 +58,6 @@ class VideoReader:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
-
-    @property
-    def duration_seconds(self) -> float:
-        return self.frame_count / self.fps if self.fps > 0 else 0
 
     def iter_frames(self) -> Iterator[VideoFrame]:
         """

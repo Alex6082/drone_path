@@ -34,6 +34,10 @@ From the video:
  - From metadata:
    - If the video has GPS metadata, the application will use it to resolve a reference point at video time `0`. exiftool is used
 
+For Optical Flow we use Lucas-Kanade Sparse Optical Flow algorithm - suits this task better because of its simplicity and speed.
+We don’t need motion for every pixel. Our goal is to estimate the camera movement between frames,
+so tracking a set of reliable feature points is faster, simpler, and sufficient for trajectory estimation.
+
 The GPS data from subtitles is not used for prediction - it is used only for validation or to resolve a reference point.
 
 The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
