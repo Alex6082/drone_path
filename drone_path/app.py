@@ -8,7 +8,8 @@ from drone_path.coordinates import (
     ReferencePointResolver,
 )
 from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
-from drone_path.optical_flow.factory import create_optical_flow_engine
+from drone_path.motion import MotionEstimator
+from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResult
 from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
 
@@ -23,9 +24,9 @@ def run(config: AppConfig) -> None:
     reference_point = config.reference_point or _resolve_reference_point(video_path)
 
     with VideoReader(
-        config.video_path,
-        frame_step=config.frame_step,
-        limit_to_seconds=config.limit_to_seconds,
+            config.video_path,
+            frame_step=config.frame_step,
+            limit_to_seconds=config.limit_to_seconds,
     ) as video_reader:
         if reference_point.video_time_seconds > video_reader.duration_seconds:
             raise ValueError(
@@ -41,6 +42,7 @@ def run(config: AppConfig) -> None:
 
         preprocessor = FramePreprocessor(resize_width=config.resize_width)
         optical_flow = create_optical_flow_engine()
+        motion_estimator = MotionEstimator()
 
         last_logged_seconds = -1
         duration_seconds = video_reader.duration_seconds
@@ -61,9 +63,18 @@ def run(config: AppConfig) -> None:
                 previous_frame = frame
                 continue
 
-            optical_flow.calculate(previous_frame, frame)
-
+            # displacement between frames in pixels
+            optical_flow_result: OpticalFlowResult | None = optical_flow.calculate(previous_frame, frame)
+            # save the current frame for the next iteration
             previous_frame = frame
+
+            if optical_flow_result is None:
+                continue
+
+            # track the drone motion
+            motion_estimate = motion_estimator.update(optical_flow_result)
+
+
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
     coordinate_providers = create_default_coordinate_providers()

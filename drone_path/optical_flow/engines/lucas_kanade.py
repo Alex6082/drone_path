@@ -68,6 +68,8 @@ class LucasKanadeOpticalFlow(OpticalFlowEngine):
         # np.ndarray: [[[x, y]], ]
         # x = points[0][0][0]
         # y = points[0][0][1]
+        # TODO: should we takes points from previous iteration
+        #  or look for new each time ?
         points: Optional[np.ndarray] = cv2.goodFeaturesToTrack(
             previous_frame.image_gray,
             maxCorners=self.max_corners,
