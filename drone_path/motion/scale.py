@@ -47,7 +47,5 @@ class GroundMotionConverter:
 
         return GroundMotion(
             dx_meters=motion_estimate.dx_pixels * meters_per_pixel,
-            dy_meters=motion_estimate.dy_pixels * meters_per_pixel,
-            total_dx_meters=motion_estimate.total_dx_pixels * meters_per_pixel,
-            total_dy_meters=motion_estimate.total_dy_pixels * meters_per_pixel,
+            dy_meters=motion_estimate.dy_pixels * meters_per_pixel
         )

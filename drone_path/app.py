@@ -11,6 +11,7 @@ from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
 from drone_path.motion import (
     MotionEstimate, GroundMotion,
     MotionEstimator, GroundMotionConverter, CameraGroundScale,
+    TrajectoryEstimator, LocalTrajectoryPoint
 )
 from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResult
 from drone_path.video import VideoReader, VideoFrame
@@ -50,6 +51,7 @@ def run(config: AppConfig) -> None:
         ground_motion_converter = GroundMotionConverter(
             frame_width_pixels=config.resize_width
         )
+        trajectory_estimator = TrajectoryEstimator()
 
         last_logged_seconds = -1
         duration_seconds = video_reader.duration_seconds
@@ -91,6 +93,14 @@ def run(config: AppConfig) -> None:
                 motion_estimate=motion_estimate,
                 camera_ground_scale=camera_ground_scale
             )
+
+            trajectory_estimator.update(
+                ground_motion=ground_motion,
+                timestamp_seconds=frame.timestamp_seconds
+            )
+
+    trajectory: list[LocalTrajectoryPoint] = trajectory_estimator.get_points()
+    logger.info("Trajectory estimation completed: %s points", len(trajectory))
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
