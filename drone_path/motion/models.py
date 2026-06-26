@@ -3,7 +3,31 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class MotionEstimate:
+    """
+    Represents motion in pixels displacements along x and y axes.
+    """
     dx_pixels: float
     dy_pixels: float
     total_dx_pixels: float
     total_dy_pixels: float
+
+
+@dataclass(frozen=True)
+class GroundMotion:
+    """
+    Represents ground motion in meters displacements along x and y axes.
+    """
+    dx_meters: float
+    dy_meters: float
+    total_dx_meters: float
+    total_dy_meters: float
+
+
+@dataclass(frozen=True)
+class CameraGroundScale:
+    """
+    Parameters used to calculate ground motion from camera motion.
+    """
+    altitude_meters: float
+    # how wide the camera sees from left to right (x axe)
+    horizontal_fov_degrees: float

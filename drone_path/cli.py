@@ -74,6 +74,18 @@ def _create_parser() -> argparse.ArgumentParser:
         help="Process video frames only up to this timestamp in seconds.",
     )
     parser.add_argument(
+        "--initial-altitude-meters",
+        type=float,
+        default=AppConfig.initial_altitude_meters,
+        help="Initial drone altitude above ground in meters.",
+    )
+    parser.add_argument(
+        "--horizontal-fov-degrees",
+        type=float,
+        default=AppConfig.horizontal_fov_degrees,
+        help="Camera horizontal field of view in degrees.",
+    )
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
@@ -90,6 +102,8 @@ def _build_config(args: argparse.Namespace) -> AppConfig:
         frame_step=args.frame_step,
         resize_width=args.resize_width,
         limit_to_seconds=args.limit_to_seconds,
+        initial_altitude_meters=args.initial_altitude_meters,
+        horizontal_fov_degrees=args.horizontal_fov_degrees,
         log_level=args.log_level,
     )
 

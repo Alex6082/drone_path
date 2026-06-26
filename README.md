@@ -26,6 +26,8 @@ Run the application through `uv`:
 - `--frame-step` - optional. Read every Nth video frame. Defaults to 2.
 - `--resize-width` - optional. Resize frames to this width before Optical Flow. Defaults to 640.
 - `--limit-to-seconds` - optional. Process video frames only up to this timestamp in seconds. For tests.
+- `--initial-altitude-meters` - optional. Initial drone altitude above ground in meters for pixel-to-meter motion conversion. Defaults to 70.0.
+- `--horizontal-fov-degrees` - optional. Camera horizontal field of view in degrees for pixel-to-meter motion conversion. Defaults to 74.0.
 - `--log-level` - optional. Logging verbosity
 
 ## How it works:
@@ -37,6 +39,8 @@ From the video:
 For Optical Flow we use Lucas-Kanade Sparse Optical Flow algorithm - suits this task better because of its simplicity and speed.
 We don’t need motion for every pixel. Our goal is to estimate the camera movement between frames,
 so tracking a set of reliable feature points is faster, simpler, and sufficient for trajectory estimation.
+
+For now, convertaion from pixels to meters motion is simplified: camera is looking straight down, ground is flat, altitude is constant.
 
 The GPS data from subtitles is not used for prediction - it is used only for validation or to resolve a reference point.
 

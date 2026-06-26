@@ -1,7 +1,10 @@
-from .models import MotionEstimate
+from .models import MotionEstimate, GroundMotion, CameraGroundScale
 from .estimator import MotionEstimator
+from .scale import GroundMotionConverter
 
 __all__ = [
     "MotionEstimator",
-    "MotionEstimate",
+    "MotionEstimate", 'GroundMotion',
+    "GroundMotionConverter",
+    'CameraGroundScale'
 ]

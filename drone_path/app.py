@@ -8,7 +8,10 @@ from drone_path.coordinates import (
     ReferencePointResolver,
 )
 from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
-from drone_path.motion import MotionEstimator
+from drone_path.motion import (
+    MotionEstimate, GroundMotion,
+    MotionEstimator, GroundMotionConverter, CameraGroundScale,
+)
 from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResult
 from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
@@ -43,11 +46,20 @@ def run(config: AppConfig) -> None:
         preprocessor = FramePreprocessor(resize_width=config.resize_width)
         optical_flow = create_optical_flow_engine()
         motion_estimator = MotionEstimator()
+        # convert motion from pixel to meters
+        ground_motion_converter = GroundMotionConverter(
+            frame_width_pixels=config.resize_width
+        )
 
         last_logged_seconds = -1
         duration_seconds = video_reader.duration_seconds
 
         previous_frame: OpticalFlowFrame | None = None
+
+        camera_ground_scale = CameraGroundScale(
+            altitude_meters=config.initial_altitude_meters,
+            horizontal_fov_degrees=config.horizontal_fov_degrees,
+        )
 
         for video_frame in video_reader.iter_frames():
             video_frame: VideoFrame
@@ -71,9 +83,14 @@ def run(config: AppConfig) -> None:
             if optical_flow_result is None:
                 continue
 
-            # track the drone motion
-            motion_estimate = motion_estimator.update(optical_flow_result)
+            # track the drone motion in pixels
+            motion_estimate: MotionEstimate = motion_estimator.update(optical_flow_result)
 
+            # convert to meters motion
+            ground_motion: GroundMotion = ground_motion_converter.convert(
+                motion_estimate=motion_estimate,
+                camera_ground_scale=camera_ground_scale
+            )
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
