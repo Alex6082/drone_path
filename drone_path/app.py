@@ -18,7 +18,7 @@ from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResul
 from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
 from drone_path.visualization import TrajectoryMapVisualizer
-from reference_trajectory import create_reference_trajectory_provider
+from drone_path.reference_trajectory import create_reference_trajectory_provider
 
 logger = logging.getLogger(__name__)
 

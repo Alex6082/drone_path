@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from drone_path.coordinates import TimedCoordinates
-from reference_trajectory.source_base import ReferenceTrajectorySource
+from drone_path.reference_trajectory.source_base import ReferenceTrajectorySource
 
 
 class ReferenceTrajectoryProvider:

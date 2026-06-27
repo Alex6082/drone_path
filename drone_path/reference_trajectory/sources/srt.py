@@ -2,7 +2,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from coordinates import is_coordinates_valid
+from drone_path.coordinates import is_coordinates_valid
 from drone_path.coordinates import TimedCoordinates, Coordinates
 from drone_path.reference_trajectory.source_base import ReferenceTrajectorySource
 

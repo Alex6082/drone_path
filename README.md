@@ -16,7 +16,7 @@ uv sync
 ## How to use the application:
 Run the application through `uv`:
 ```bash
-  uv run main.py --video data/video1.MP4  
+  uv run main.py --video data/video1.MP4 --limit-to-seconds 60 --initial-altitude-meters 50
 ```
 ### Parameters:
 - `--video` - required. Path to the source video file.
