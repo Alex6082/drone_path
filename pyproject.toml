@@ -3,6 +3,7 @@ name = "farsight-vision"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "folium>=0.20.0",
     "opencv-python>=4.13.0.92",
     "pyexiftool>=0.5.6",
     "pytest>=9.1.1",

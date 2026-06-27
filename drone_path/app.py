@@ -17,6 +17,7 @@ from drone_path.motion import (
 from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResult
 from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
+from drone_path.visualization import TrajectoryMapVisualizer
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,11 @@ def run(config: AppConfig) -> None:
         reference_point=reference_point,
         trajectory=trajectory,
     )
+
+    visualizer = TrajectoryMapVisualizer()
+    result_path = visualizer.visualize(trajectory_coordinates)
+
+    logger.info(f"Done! Result saved to: {result_path}")
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
