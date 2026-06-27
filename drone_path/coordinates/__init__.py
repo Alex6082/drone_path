@@ -20,4 +20,7 @@ __all__ = [
     "ReferencePointResolver",
     "is_coordinates_valid",
     'TimedCoordinates',
+    'ReferencePoint',
+    'create_default_coordinate_providers',
+    'Coordinates'
 ]
