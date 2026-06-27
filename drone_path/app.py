@@ -5,9 +5,10 @@ from drone_path.config import AppConfig
 from drone_path.coordinates import (
     create_default_coordinate_providers,
     ReferencePoint,
-    ReferencePointResolver,
+    ReferencePointResolver, TimedCoordinates,
 )
 from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
+from drone_path.georeferencing import LocalTrajectoryToCoordinatesConverter
 from drone_path.motion import (
     MotionEstimate, GroundMotion,
     MotionEstimator, GroundMotionConverter, CameraGroundScale,
@@ -101,6 +102,13 @@ def run(config: AppConfig) -> None:
 
     trajectory: list[LocalTrajectoryPoint] = trajectory_estimator.get_points()
     logger.info("Trajectory estimation completed: %s points", len(trajectory))
+
+    coordinates_converter = LocalTrajectoryToCoordinatesConverter()
+
+    trajectory_coordinates: list[TimedCoordinates] = coordinates_converter.convert(
+        reference_point=reference_point,
+        trajectory=trajectory,
+    )
 
 
 def _resolve_reference_point(video_path: Path) -> ReferencePoint:
