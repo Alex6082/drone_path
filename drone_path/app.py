@@ -55,7 +55,7 @@ def run(config: AppConfig) -> None:
         )
         trajectory_estimator = TrajectoryEstimator()
 
-        last_logged_seconds = -1
+        last_logged_percent = -1
         duration_seconds = video_reader.duration_seconds
 
         previous_frame: OpticalFlowFrame | None = None
@@ -70,10 +70,14 @@ def run(config: AppConfig) -> None:
             # preprocess frame for Optical Flow: make gray and resize
             frame: OpticalFlowFrame = preprocessor.process(video_frame)
 
-            current_second = int(frame.timestamp_seconds)
-            if current_second != last_logged_seconds:
-                logger.debug("Processing second: %s / %s", current_second, duration_seconds)
-                last_logged_seconds = current_second
+            progress_percent = int(frame.timestamp_seconds / duration_seconds * 100)
+            progress_percent = min(progress_percent, 100)
+
+            # log progress every 10%
+            current_progress_bucket = progress_percent // 10 * 10
+            if current_progress_bucket != last_logged_percent:
+                logger.info("Processing video: %s%%", current_progress_bucket)
+                last_logged_percent = current_progress_bucket
 
             if previous_frame is None:
                 previous_frame = frame
@@ -100,6 +104,7 @@ def run(config: AppConfig) -> None:
                 ground_motion=ground_motion,
                 timestamp_seconds=frame.timestamp_seconds
             )
+    logger.info("Processing video: 100%")
 
     trajectory: list[LocalTrajectoryPoint] = trajectory_estimator.get_points()
     logger.info("Trajectory estimation completed: %s points", len(trajectory))

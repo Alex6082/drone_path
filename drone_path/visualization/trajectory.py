@@ -12,7 +12,7 @@ class TrajectoryMapVisualizer:
         self,
         trajectory: list[TimedCoordinates],
         reference_trajectory: list[TimedCoordinates] | None = None,
-        output_name: str = "trajectory_map.html",
+        output_name: str = "trajectory_map",
     ) -> str:
         if not trajectory:
             raise ValueError("Cannot visualize empty trajectory")
@@ -54,13 +54,13 @@ class TrajectoryMapVisualizer:
             icon=folium.Icon(color="red", icon="flag"),
         ).add_to(map_)
 
-        output_path = Path(f"{OUTPUT_DIR}/{output_name}")
+        output_path = Path(f"{OUTPUT_DIR}/{output_name}.html")
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         file_index = 0
         while output_path.exists():
             file_index += 1
-            output_path = Path(f"{OUTPUT_DIR}/{output_name}_{file_index}")
+            output_path = Path(f"{OUTPUT_DIR}/{output_name}_{file_index}.html")
 
         map_.save(output_path)
 

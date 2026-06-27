@@ -59,14 +59,21 @@ class VideoReader:
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
 
+    def get_expected_frames_count(self) -> int:
+        if self.limit_to_seconds is not None:
+            return min(
+                int(self.limit_to_seconds * self.fps),
+                self.frame_count,
+            )
+
+        return self.frame_count
+
     def iter_frames(self) -> Iterator[VideoFrame]:
         """
         Generator that yields frames from the video as numpy arrays.
         """
         frame_index = 0
-        limit_frames = None
-        if self.limit_to_seconds is not None:
-            limit_frames = int(self.limit_to_seconds * self.fps)
+        limit_frames = self.get_expected_frames_count()
 
         while True:
             if limit_frames is not None and frame_index >= limit_frames:
