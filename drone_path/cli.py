@@ -86,6 +86,13 @@ def _create_parser() -> argparse.ArgumentParser:
         help="Camera horizontal field of view in degrees.",
     )
     parser.add_argument(
+        "--reference-trajectory",
+        type=int,
+        choices=(0, 1),
+        default=1,
+        help="Add the reference trajectory to the map (1 or 0).",
+    )
+    parser.add_argument(
         "--log-level",
         default="INFO",
         choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
@@ -104,6 +111,7 @@ def _build_config(args: argparse.Namespace) -> AppConfig:
         limit_to_seconds=args.limit_to_seconds,
         initial_altitude_meters=args.initial_altitude_meters,
         horizontal_fov_degrees=args.horizontal_fov_degrees,
+        include_reference_trajectory=bool(args.reference_trajectory),
         log_level=args.log_level,
     )
 

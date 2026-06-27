@@ -4,9 +4,9 @@
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
  ```
-- `libimage-exiftool-perl` if it is not installed yet
+- System dependencies:
 ```bash
-sudo apt install libimage-exiftool-perl
+sudo apt install ffmpeg libimage-exiftool-perl
  ```
 2. Install Python and project dependencies:
 ```bash

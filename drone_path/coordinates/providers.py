@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 import exiftool
 
+from drone_path.coordinates.helpers import is_coordinates_valid
 from drone_path.coordinates.models import (
     CoordinateSource,
     Coordinates,
@@ -104,7 +105,7 @@ class MetadataCoordinateProvider(CoordinateProvider):
         except (TypeError, ValueError):
             return None
 
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        if not is_coordinates_valid(lat, lon):
             return None
 
         return Coordinates(latitude=lat, longitude=lon)

@@ -12,6 +12,7 @@ class AppConfig:
     resize_width: int = 640
     limit_to_seconds: float | None = None
     log_level: str = "INFO"
+    include_reference_trajectory: bool = True
 
     initial_altitude_meters: float = 70.0
     # mavic mini spec diagonal = 83 degrees, for 16:9 it would be around 74

@@ -18,6 +18,7 @@ from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResul
 from drone_path.video import VideoReader, VideoFrame
 from drone_path.video_file import validate_video_file
 from drone_path.visualization import TrajectoryMapVisualizer
+from reference_trajectory import create_reference_trajectory_provider
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +118,24 @@ def run(config: AppConfig) -> None:
     )
 
     visualizer = TrajectoryMapVisualizer()
-    result_path = visualizer.visualize(trajectory_coordinates)
+
+    reference_trajectory: list[TimedCoordinates] | None = None
+    if config.include_reference_trajectory:
+        logger.info("Loading reference trajectory...")
+        reference_trajectory_provider = create_reference_trajectory_provider()
+        reference_trajectory = reference_trajectory_provider.get_reference_trajectory(
+            video_path,
+            limit_to_seconds=config.limit_to_seconds,
+        )
+        if reference_trajectory:
+            logger.info("Reference trajectory loaded: %s points", len(reference_trajectory))
+        else:
+            logger.warning("No reference trajectory found for the video.")
+
+    result_path = visualizer.visualize(
+        trajectory_coordinates,
+        reference_trajectory,
+    )
 
     logger.info(f"Done! Result saved to: {result_path}")
 
