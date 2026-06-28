@@ -18,6 +18,7 @@ class GroundMotion:
     """
     dx_meters: float
     dy_meters: float
+    rotation_radians: float
 
 
 @dataclass(frozen=True)
