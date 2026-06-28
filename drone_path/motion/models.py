@@ -4,10 +4,11 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class MotionEstimate:
     """
-    Represents motion in pixels displacements along x and y axes.
+    Estimated camera motion relative to the observed scene
     """
     dx_pixels: float
     dy_pixels: float
+    rotation_radians: float
 
 
 @dataclass(frozen=True)
