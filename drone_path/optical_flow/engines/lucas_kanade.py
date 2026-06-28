@@ -225,6 +225,7 @@ class LucasKanadeOpticalFlow(OpticalFlowEngine):
         dy_pixels = float(transformed_center[1] - frame_center[1])
 
         # rotation_radians = math.atan2(b, a)
+        # positive means clockwise rotation
         rotation_radians = math.atan2(
             float(affine_matrix[1, 0]),
             float(affine_matrix[0, 0]),

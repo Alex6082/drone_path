@@ -15,6 +15,7 @@ class AppConfig:
     include_reference_trajectory: bool = True
 
     initial_altitude_meters: float = 70.0
+    initial_yaw_degrees: float = 0.0
     # mavic mini spec diagonal = 83 degrees, for 16:9 it would be around 74
     horizontal_fov_degrees: float = 74.0
 

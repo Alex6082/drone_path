@@ -44,7 +44,7 @@ class VideoReader:
         duration_seconds = int(self.frame_count / self.fps) if self.fps > 0 else 0
 
         if limit_to_seconds is not None:
-            self.limit_to_seconds = limit_to_seconds if limit_to_seconds > duration_seconds else duration_seconds
+            self.limit_to_seconds = min(limit_to_seconds, duration_seconds)
         else:
             self.limit_to_seconds = duration_seconds
 

@@ -80,6 +80,12 @@ def _create_parser() -> argparse.ArgumentParser:
         help="Initial drone altitude above ground in meters.",
     )
     parser.add_argument(
+        "--initial-yaw-degrees",
+        type=float,
+        default=AppConfig.initial_yaw_degrees,
+        help="Initial drone yaw in degrees relative to the local X axis.",
+    )
+    parser.add_argument(
         "--horizontal-fov-degrees",
         type=float,
         default=AppConfig.horizontal_fov_degrees,
@@ -110,6 +116,7 @@ def _build_config(args: argparse.Namespace) -> AppConfig:
         resize_width=args.resize_width,
         limit_to_seconds=args.limit_to_seconds,
         initial_altitude_meters=args.initial_altitude_meters,
+        initial_yaw_degrees=args.initial_yaw_degrees,
         horizontal_fov_degrees=args.horizontal_fov_degrees,
         include_reference_trajectory=bool(args.reference_trajectory),
         log_level=args.log_level,

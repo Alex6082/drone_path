@@ -37,3 +37,4 @@ class LocalTrajectoryPoint:
     timestamp_seconds: float
     x_meters: float
     y_meters: float
+    heading_radians: float

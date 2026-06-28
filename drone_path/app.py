@@ -1,4 +1,5 @@
 import logging
+import math
 from pathlib import Path
 
 from drone_path.config import AppConfig
@@ -54,7 +55,9 @@ def run(config: AppConfig) -> None:
         ground_motion_converter = GroundMotionConverter(
             frame_width_pixels=config.resize_width
         )
-        trajectory_estimator = TrajectoryEstimator()
+        trajectory_estimator = TrajectoryEstimator(
+            initial_heading_radians=math.radians(config.initial_yaw_degrees)
+        )
 
         last_logged_percent = -1
         duration_seconds = video_reader.duration_seconds

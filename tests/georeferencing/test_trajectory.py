@@ -29,6 +29,7 @@ def test_convert_reference_local_point_returns_reference_coordinates(
             timestamp_seconds=0.0,
             x_meters=0.0,
             y_meters=0.0,
+            heading_radians=0.0,
         )
     ]
 
@@ -58,11 +59,13 @@ def test_convert_north_offset_increases_latitude(
             timestamp_seconds=0.0,
             x_meters=0.0,
             y_meters=0.0,
+            heading_radians=0.0,
         ),
         LocalTrajectoryPoint(
             timestamp_seconds=1.0,
             x_meters=0.0,
             y_meters=100.0,
+            heading_radians=0.0,
         ),
     ]
 
