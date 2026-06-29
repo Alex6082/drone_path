@@ -5,12 +5,15 @@ from .models import (
 from .estimator import MotionEstimator
 from .scale import GroundMotionConverter
 from .trajectory import TrajectoryEstimator
+from .projection import GroundPlaneProjector
 
 __all__ = [
     "MotionEstimator",
-    "MotionEstimate", 'GroundMotion',
+    "MotionEstimate",
+    "GroundMotion",
     "GroundMotionConverter",
-    'CameraGroundScale',
+    "CameraGroundScale",
     "TrajectoryEstimator",
-    'LocalTrajectoryPoint'
+    "LocalTrajectoryPoint",
+    "GroundPlaneProjector",
 ]

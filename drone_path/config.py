@@ -16,6 +16,8 @@ class AppConfig:
 
     initial_altitude_meters: float = 70.0
     initial_yaw_degrees: float = 0.0
+    # DJI convention: 0 degrees is horizontal, -90 degrees is straight down.
+    camera_pitch_degrees: float = -5.0
     # mavic mini spec diagonal = 83 degrees, for 16:9 it would be around 74
     horizontal_fov_degrees: float = 74.0
 
@@ -28,3 +30,9 @@ class AppConfig:
 
         if not 0 < self.horizontal_fov_degrees < 180:
             raise ValueError("horizontal_fov_degrees must be between 0 and 180.")
+
+        if not -90 <= self.camera_pitch_degrees < 0:
+            raise ValueError(
+                "camera_pitch_degrees must be between -90 (inclusive) "
+                "and 0 (exclusive)."
+            )

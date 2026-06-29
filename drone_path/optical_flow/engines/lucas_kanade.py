@@ -154,7 +154,7 @@ class LucasKanadeOpticalFlow(OpticalFlowEngine):
             [a, -b, tx],
             [b,  a, ty],
         ])
-        a and b describes rotation and scale (a - scale, b - rotation)
+        a and b describes rotation and scale
         
         [a, -b, tx]:
         a - how much does the old X affect the new X
@@ -206,6 +206,23 @@ class LucasKanadeOpticalFlow(OpticalFlowEngine):
             )
             return None
 
+        """
+        inliers - array of inlier points indexes, describes point is good or not: 1 - inlier (good), 0 - outlier
+        format:
+        [
+            [1],
+            [0],
+            [1],
+            [1],
+            [0],
+        ]
+        """
+        # get flat array and cast to bool
+        inlier_mask = inliers.ravel().astype(bool)
+        # boolean indexing to get only inlier points and reshape to 2D array (N, 1, 2) -> (N, 2)
+        previous_inlier_points = valid_previous_points[inlier_mask].reshape(-1, 2)
+        current_inlier_points = valid_current_points[inlier_mask].reshape(-1, 2)
+
         # Translation stored in an affine matrix is defined at image origin (top-left corner)
         # Measuring the transformed frame center avoids treating rotation
         # around the center as additional translation.
@@ -250,4 +267,6 @@ class LucasKanadeOpticalFlow(OpticalFlowEngine):
             dx_pixels=dx_pixels,
             dy_pixels=dy_pixels,
             rotation_radians=rotation_radians,
+            previous_inlier_points=previous_inlier_points,
+            current_inlier_points=current_inlier_points,
         )

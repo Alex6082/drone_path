@@ -11,8 +11,8 @@ from drone_path.coordinates import (
 from drone_path.frame_preprocessor import FramePreprocessor, OpticalFlowFrame
 from drone_path.georeferencing import LocalTrajectoryToCoordinatesConverter
 from drone_path.motion import (
-    MotionEstimate, GroundMotion,
-    MotionEstimator, GroundMotionConverter, CameraGroundScale,
+    GroundMotion,
+    MotionEstimator, GroundPlaneProjector,
     TrajectoryEstimator, LocalTrajectoryPoint
 )
 from drone_path.optical_flow import create_optical_flow_engine, OpticalFlowResult
@@ -50,11 +50,18 @@ def run(config: AppConfig) -> None:
 
         preprocessor = FramePreprocessor(resize_width=config.resize_width)
         optical_flow = create_optical_flow_engine()
-        motion_estimator = MotionEstimator()
-        # convert motion from pixel to meters
-        ground_motion_converter = GroundMotionConverter(
-            frame_width_pixels=config.resize_width
+        processed_frame_width = min(config.resize_width, video_reader.width)
+        processed_frame_height = round(
+            processed_frame_width * video_reader.height / video_reader.width
         )
+        ground_plane_projector = GroundPlaneProjector(
+            frame_width_pixels=processed_frame_width,
+            frame_height_pixels=processed_frame_height,
+            altitude_meters=config.initial_altitude_meters,
+            horizontal_fov_degrees=config.horizontal_fov_degrees,
+            camera_pitch_degrees=config.camera_pitch_degrees,
+        )
+        motion_estimator = MotionEstimator(ground_plane_projector)
         trajectory_estimator = TrajectoryEstimator(
             initial_heading_radians=math.radians(config.initial_yaw_degrees)
         )
@@ -63,11 +70,6 @@ def run(config: AppConfig) -> None:
         duration_seconds = video_reader.duration_seconds
 
         previous_frame: OpticalFlowFrame | None = None
-
-        camera_ground_scale = CameraGroundScale(
-            altitude_meters=config.initial_altitude_meters,
-            horizontal_fov_degrees=config.horizontal_fov_degrees,
-        )
 
         for video_frame in video_reader.iter_frames():
             video_frame: VideoFrame
@@ -95,14 +97,11 @@ def run(config: AppConfig) -> None:
             if optical_flow_result is None:
                 continue
 
-            # track the drone motion in pixels
-            motion_estimate: MotionEstimate = motion_estimator.update(optical_flow_result)
-
-            # convert to meters motion
-            ground_motion: GroundMotion = ground_motion_converter.convert(
-                motion_estimate=motion_estimate,
-                camera_ground_scale=camera_ground_scale
+            ground_motion: GroundMotion | None = motion_estimator.update(
+                optical_flow_result
             )
+            if ground_motion is None:
+                continue
 
             trajectory_estimator.update(
                 ground_motion=ground_motion,

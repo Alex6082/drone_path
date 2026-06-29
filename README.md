@@ -16,7 +16,12 @@ uv sync
 ## How to use the application:
 Run the application through `uv`:
 ```bash
-  uv run main.py --video data/video1.MP4 --limit-to-seconds 60 --initial-altitude-meters 50 --initial-yaw-degrees -135.2
+  uv run main.py \
+    --video data/video1.MP4 \
+    --limit-to-seconds 30 \
+    --initial-altitude-meters 50 \
+    --initial-yaw-degrees -135.2 \
+    --camera-pitch-degrees -5
 ```
 ### Parameters:
 - `--video` - required. Path to the source video file.
@@ -27,7 +32,9 @@ Run the application through `uv`:
 - `--resize-width` - optional. Resize frames to this width before Optical Flow. Defaults to 640.
 - `--limit-to-seconds` - optional. Process video frames only up to this timestamp in seconds. For tests.
 - `--initial-altitude-meters` - optional. Initial drone altitude above ground in meters for pixel-to-meter motion conversion. Defaults to 70.0.
+- `--initial-yaw-degrees` - optional. Initial yaw angle in degrees. Defaults to 0
 - `--horizontal-fov-degrees` - optional. Camera horizontal field of view in degrees for pixel-to-meter motion conversion. Defaults to 74.0.
+- `--camera-pitch-degrees` - optional. Fixed camera pitch (DJI convention: `0` means horizontal and `-90` - down) Defaults to -5
 - `--log-level` - optional. Logging verbosity
 
 ## How it works:
@@ -36,13 +43,24 @@ From the video:
  - From metadata:
    - If the video has GPS metadata, the application will use it to resolve a reference point at video time `0`. exiftool is used
 
-For Optical Flow we use Lucas-Kanade Sparse Optical Flow algorithm - suits this task better because of its simplicity and speed.
-We don’t need motion for every pixel. Our goal is to estimate the camera movement between frames,
-so tracking a set of reliable feature points is faster, simpler, and sufficient for trajectory estimation.
+### Motion estimation
+  The application tracks feature points using the Lucas–Kanade Optical Flow algorithm.
 
-For now, convertaion from pixels to meters motion is simplified: camera is looking straight down, ground is flat, altitude is constant.
+  Tracked image points are projected onto a flat ground plane using:
+  - camera altitude
+  - horizontal field of view
+  - fixed camera pitch
 
-The GPS data from subtitles is not used for prediction - it is used only for validation or to resolve a reference point.
+### Assumptions and limitations
+  - flat ground;
+  - constant camera altitude;
+  - fixed camera pitch;
+  - zero camera roll;
+  - known initial yaw;
+
+  Ground projections more than 500 meters from the camera are ignored
+
+The GPS trajectory embedded in the video subtitles is used only for comparison and visualization, not as input to the motion prediction.
 
 The application always processes the video from the first frame, but the geolocation anchor can be set at any known video timestamp.
 This allows the trajectory to be corrected relative to a known object or frame, not necessarily relative to the first frame.
